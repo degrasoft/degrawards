@@ -8,11 +8,11 @@ window.DEG = {
   /* Источник данных о номинациях:
    *   'local' — статический файл data/nominees.json (режим запуска, GitHub Pages)
    *   'api'   — бэкенд по адресу apiBaseUrl (после его появления, см. docs/BACKEND_SPEC.md) */
-  dataSource: 'local',
+  dataSource: 'api',
 
   /* Базовый URL бэкенда без слэша на конце.
    * Пример: 'https://api.2026.degradach.ru'. Пока пусто — работает локальный JSON. */
-  apiBaseUrl: '',
+  apiBaseUrl: 'https://degrabn.bothost.tech',
 
   /* Прямая ссылка на голосование (страница или бот на стороне бэкенда).
    * Пока пусто — на сайте заглушка «ссылка появится 10 декабря».
