@@ -467,18 +467,6 @@ body.is-holding { overflow: hidden; }
   text-align: center;
 }
 
-.holding__topline {
-  margin: 0;
-  padding: 7px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  font-family: var(--font-narrow);
-  font-size: 14px;
-  letter-spacing: .22em;
-  text-transform: uppercase;
-  color: var(--paper-dim);
-}
-
 .holding__title {
   margin: 20px 0 4px;
   font-family: var(--font-title);
@@ -491,18 +479,11 @@ body.is-holding { overflow: hidden; }
 }
 
 .holding__year {
-  margin: 0 0 34px;
+  margin: 0 0 42px;
   font-family: var(--font-narrow);
   font-weight: 700;
   font-size: 20px;
   letter-spacing: .5em;
   text-transform: uppercase;
   color: var(--ink-red);
-}
-
-.holding__date {
-  margin: 34px 0 0;
-  font-style: italic;
-  font-size: 16px;
-  color: var(--paper-dim);
 }

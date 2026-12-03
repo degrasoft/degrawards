@@ -45,8 +45,6 @@
       stamp.textContent = cfg.text || 'Скоро что-то будет…';
       setTimeout(function () { stamp.classList.add('is-stamped'); }, 650);
     }
-    var date = box.querySelector('.holding__date');
-    if (date && cfg.date) date.textContent = cfg.date;
     box.removeAttribute('hidden');
     document.body.classList.add('is-holding');
     document.title = 'Деградач — скоро что-то будет…';
