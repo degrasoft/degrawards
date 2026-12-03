@@ -445,3 +445,64 @@ body::before {
   .nominee.is-typing .nominee__name::after { animation: none; }
   .nominee__note { transition: none; }
 }
+
+/* ---------- полноэкранная заглушка «Скоро что-то будет…» ---------- */
+
+body.is-holding { overflow: hidden; }
+
+.holding {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(120% 90% at 50% 0%, #1b150e 0%, #14100c 48%, #0e0b07 100%);
+}
+.holding[hidden] { display: none; }
+
+.holding__inner {
+  max-width: 860px;
+  text-align: center;
+}
+
+.holding__topline {
+  margin: 0;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-narrow);
+  font-size: 14px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+
+.holding__title {
+  margin: 20px 0 4px;
+  font-family: var(--font-title);
+  font-size: clamp(52px, 12vw, 140px);
+  line-height: 1.05;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--paper);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .55);
+}
+
+.holding__year {
+  margin: 0 0 34px;
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: .5em;
+  text-transform: uppercase;
+  color: var(--ink-red);
+}
+
+.holding__date {
+  margin: 34px 0 0;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--paper-dim);
+}

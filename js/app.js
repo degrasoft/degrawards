@@ -27,6 +27,31 @@
 
   function apiBase() { return String(CFG.apiBaseUrl || '').replace(/\/+$/, ''); }
 
+  /* ---------- заглушка «скоро» (до старта голосования) ---------- */
+
+  function holdingActive() {
+    var until = CFG.holding && CFG.holding.until ? Date.parse(CFG.holding.until) : NaN;
+    if (!until) return false;
+    var bypass = /[?&]preview/.test(window.location.search);
+    return !bypass && Date.now() < until;
+  }
+
+  function showHolding() {
+    var box = document.getElementById('holding');
+    if (!box) return;
+    var cfg = CFG.holding || {};
+    var stamp = document.getElementById('holdingStamp');
+    if (stamp) {
+      stamp.textContent = cfg.text || 'Скоро что-то будет…';
+      setTimeout(function () { stamp.classList.add('is-stamped'); }, 650);
+    }
+    var date = box.querySelector('.holding__date');
+    if (date && cfg.date) date.textContent = cfg.date;
+    box.removeAttribute('hidden');
+    document.body.classList.add('is-holding');
+    document.title = 'Деградач — скоро что-то будет…';
+  }
+
   /* ---------- календарь ---------- */
 
   function computeActiveStageId() {
@@ -146,6 +171,15 @@
 
   /* ---------- анимации: штамп и печатная машинка ---------- */
 
+  /* Глобальная очередь: категории играют строго по очереди,
+   * даже если в экран попало несколько сразу.
+   * Прежде IntersectionObserver запускал печать всех видимых
+   * категорий параллельно — теперь они выстраиваются в очередь. */
+  var playQueue = Promise.resolve();
+  function enqueueCategory(art) {
+    playQueue = playQueue.then(function () { return playCategory(art); });
+  }
+
   function typeInto(node, text) {
     return new Promise(function (resolve) {
       if (REDUCED || !text) { node.textContent = text || ''; return resolve(); }
@@ -195,7 +229,7 @@
     }
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        if (en.isIntersecting) { io.unobserve(en.target); playCategory(en.target); }
+        if (en.isIntersecting) { io.unobserve(en.target); enqueueCategory(en.target); }
       });
     }, { threshold: 0.25, rootMargin: '0px 0px -6% 0px' });
     cats.forEach(function (c) { io.observe(c); });
@@ -223,6 +257,8 @@
   /* ---------- запуск ---------- */
 
   async function main() {
+    if (holdingActive()) { showHolding(); return; }
+
     var state = await loadState();
     var activeId = (state && state.stage) || computeActiveStageId();
     var voteUrl = (state && state.voteUrl) || CFG.voteUrl || '';
