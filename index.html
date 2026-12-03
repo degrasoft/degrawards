@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Деградач — премия сообщества · 2026</title>
+  <meta name="description" content="Ежегодная премия сообщества «Деградач». Награда без призов: текстовое «спасибо», почёт и годовой повод кичиться. Жюри фильтрует — сообщество решает.">
+  <meta name="theme-color" content="#14100c">
+  <meta property="og:title" content="Деградач — премия сообщества · 2026">
+  <meta property="og:description" content="Жюри фильтрует — сообщество решает. Итоги — после 31 декабря.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prata&amp;family=PT+Mono&amp;family=PT+Sans+Narrow:wght@400;700&amp;family=PT+Serif:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="masthead">
+  <div class="masthead__ears">
+    <span class="masthead__ear">тираж 300 000</span>
+    <span class="masthead__topline">Ежегодная премия сообщества</span>
+    <span class="masthead__ear">бесплатно</span>
+  </div>
+  <h1 class="masthead__title">Деградач</h1>
+  <div class="masthead__subline">
+    <b>2026</b><span class="masthead__sep">·</span><span>жюри фильтрует — сообщество решает</span>
+  </div>
+</header>
+
+<section class="lead">
+  <p>Награда без кубков и призового фонда: победитель получает текстовое «спасибо», почёт и годовой повод кичиться.</p>
+</section>
+
+<section class="timeline" aria-label="Календарь премии">
+  <div class="tl" id="timeline"></div>
+  <noscript>
+    <ul class="tl-noscript">
+      <li>Заявки — до 9 декабря</li>
+      <li>Модерация жюри — 9–10 декабря</li>
+      <li>Голосование — 10–31 декабря</li>
+      <li>Итоги — после 31 декабря</li>
+    </ul>
+  </noscript>
+</section>
+
+<main class="nominations" id="nominations">
+  <h2 class="section-label">Номинации</h2>
+  <noscript>
+    <p class="js-warn">Нужен JavaScript: номинации подгружаются из data/nominees.json.</p>
+  </noscript>
+</main>
+
+<section class="vote" id="vote">
+  <p class="vote__label">Голосование</p>
+  <a class="vote__link is-waiting" id="voteLink" href="#vote" aria-disabled="true">Ссылка появится 10 декабря</a>
+  <p class="vote__hint">Голосование и подсчёт — на стороне бэкенда, сайт только показывает номинации.</p>
+</section>
+
+<section class="results" id="results">
+  <h2 class="stamp stamp--big is-stamped">Итоги</h2>
+  <p class="results__text" id="resultsText">Опубликуем после 31 декабря.</p>
+  <div class="results__list" id="resultsList"></div>
+</section>
+
+<footer class="footer">
+  <nav class="footer__links">
+    <a href="#" rel="noopener">Telegram</a>
+    <a href="#" rel="noopener">Twitch</a>
+    <a href="#" rel="noopener">Goodgame</a>
+    <a href="#" rel="noopener">YouTube</a>
+  </nav>
+  <p class="footer__note">«Деградач» — премия сообщества, 2026.<br>Сделано сообществом для сообщества.</p>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

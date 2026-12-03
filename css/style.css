@@ -1,0 +1,447 @@
+/* ============================================================
+   «Деградач» — премия сообщества, 2026
+   Тёмная газета: старая бумага, штампы, печатная машинка.
+   ============================================================ */
+
+:root {
+  --bg:        #14100c;   /* тёмная «бумага» */
+  --paper:     #e8e0cd;   /* цвет старой газетной бумаги (текст) */
+  --paper-dim: #9c9280;   /* приглушённый, выцветший */
+  --ink-red:   #c03528;   /* штампная краска */
+  --line:      #383023;   /* линейки и рамки */
+  --line-soft: #2a241b;   /* пунктиры */
+
+  --font-serif:  'PT Serif', 'Noto Serif', Georgia, serif;
+  --font-mono:   'PT Mono', 'Courier New', monospace;
+  --font-narrow: 'PT Sans Narrow', 'PT Sans', Arial, sans-serif;
+  --font-title:  'Prata', 'PT Serif', Georgia, serif;
+
+  /* маска «неровной краски» для штампов */
+  --ink-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='280' height='280'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.11' numOctaves='3' seed='7' stitchTiles='stitch'/><feComponentTransfer><feFuncA type='table' tableValues='0.62 1 1 1 1 1 1 1 1 1'/></feComponentTransfer></filter><rect width='280' height='280' filter='url(%23m)'/></svg>");
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--paper);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* лёгкая виньетка поверх фона */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(120% 90% at 50% 0%, #1b150e 0%, #14100c 48%, #0e0b07 100%);
+}
+
+/* зерно бумаги поверх всей страницы */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: .07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/></svg>");
+  background-size: 240px 240px;
+}
+
+::selection { background: var(--ink-red); color: var(--bg); }
+
+/* ---------- шапка-газета ---------- */
+
+.masthead {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 26px 20px 0;
+  text-align: center;
+}
+
+.masthead__ears {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 12px;
+  border-top: 4px solid var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding: 7px 4px;
+  font-family: var(--font-narrow);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+.masthead__ear:last-child { text-align: right; }
+.masthead__topline { color: var(--paper); }
+
+.masthead__title {
+  margin: .16em 0 .1em;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(56px, 13vw, 164px);
+  line-height: 1.05;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--paper);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .55);
+}
+
+.masthead__subline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 4px solid var(--paper);
+  padding: 8px 0;
+  font-family: var(--font-narrow);
+  font-size: 15px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+.masthead__subline b { color: var(--ink-red); font-weight: 700; letter-spacing: .3em; }
+.masthead__sep { color: var(--ink-red); }
+
+/* ---------- лид ---------- */
+
+.lead {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 30px 24px 38px;
+  text-align: center;
+  font-size: 20px;
+  line-height: 1.65;
+}
+
+/* ---------- календарь ---------- */
+
+.timeline { max-width: 940px; margin: 0 auto; padding: 0 20px 44px; }
+
+.tl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 3px solid var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.tl__item {
+  position: relative;
+  padding: 12px 14px 14px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tl__item:first-child { border-left: 0; }
+.tl__num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--paper-dim);
+}
+.tl__label {
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+.tl__dates {
+  font-size: 14px;
+  font-style: italic;
+  color: var(--paper-dim);
+}
+.tl__item.is-done     { opacity: .42; }
+.tl__item.is-upcoming { opacity: .75; }
+.tl__item.is-active .tl__num { color: var(--ink-red); }
+.tl__item.is-active::after {
+  content: '';
+  position: absolute;
+  top: -3px; left: 0; right: 0;
+  height: 3px;
+  background: var(--ink-red);
+}
+
+.tl-noscript {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  text-align: center;
+  color: var(--paper-dim);
+}
+
+/* ---------- заголовок раздела ---------- */
+
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 6px;
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: .4em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+.section-label::before,
+.section-label::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+
+/* ---------- номинации ---------- */
+
+.nominations { max-width: 940px; margin: 0 auto; padding: 40px 20px 0; }
+
+.demo-note {
+  text-align: center;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--paper-dim);
+  margin: 14px 0 0;
+}
+
+.js-warn {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink-red);
+  padding: 20px 0;
+}
+
+.category {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 38px 20px 30px;
+  border-top: 1px solid var(--line);
+}
+.category:first-of-type { border-top: 0; }
+
+.category__head { margin: 0 0 20px; }
+.category__note {
+  margin: 10px 2px 0;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--paper-dim);
+}
+
+/* ---------- штамп ---------- */
+
+.stamp {
+  display: inline-block;
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: clamp(21px, 3.2vw, 32px);
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--ink-red);
+  border: 3px solid currentColor;
+  border-radius: 4px;
+  padding: .16em .55em .1em;
+  opacity: 0;
+}
+
+.stamp.is-stamped {
+  animation: stamp-in .26s cubic-bezier(.2, 1.4, .3, 1) forwards;
+  -webkit-mask-image: var(--ink-mask);
+          mask-image: var(--ink-mask);
+  -webkit-mask-size: 280px 280px;
+          mask-size: 280px 280px;
+}
+
+@keyframes stamp-in {
+  0%   { opacity: 0;   transform: rotate(-10deg)  scale(2.8); }
+  55%  { opacity: 1;   transform: rotate(-1.2deg) scale(.94); }
+  75%  { opacity: 1;   transform: rotate(-1.7deg) scale(1.03); }
+  100% { opacity: .92; transform: rotate(-1.5deg) scale(1); }
+}
+
+.stamp--big { font-size: clamp(30px, 5vw, 52px); letter-spacing: .22em; }
+
+/* ---------- номинанты: печатная машинка ---------- */
+
+.nominees { list-style: none; margin: 0; padding: 0; }
+
+.nominee {
+  display: grid;
+  grid-template-columns: 2.6em 1fr;
+  column-gap: .5em;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line-soft);
+}
+.nominee:last-child { border-bottom: 0; }
+
+.nominee__num {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink-red);
+  text-align: right;
+  padding-top: 3px;
+}
+
+.nominee__body { min-height: 1.5em; }
+
+.nominee__name {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  color: var(--paper);
+  white-space: pre-wrap;
+  min-height: 1em;
+}
+
+/* каретка машинки — видна только во время печати */
+.nominee.is-typing .nominee__name::after {
+  content: '';
+  display: inline-block;
+  width: .55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -.18em;
+  background: var(--ink-red);
+  animation: caret-blink .85s steps(1) infinite;
+}
+@keyframes caret-blink { 50% { opacity: 0; } }
+
+.nominee__note {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--paper-dim);
+  margin-left: .7em;
+  opacity: 0;
+  transition: opacity .45s ease;
+}
+.nominee.is-done .nominee__note { opacity: 1; }
+
+/* ---------- блок голосования ---------- */
+
+.vote {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 48px 20px 30px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
+.vote__label {
+  margin: 0;
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .4em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+.vote__link {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 14px 34px;
+  border: 3px solid var(--paper);
+  color: var(--paper);
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transform: rotate(-.8deg);
+}
+.vote__link.is-waiting { border-color: var(--line); color: var(--paper-dim); cursor: default; }
+.vote__link.is-live { border-color: var(--ink-red); color: var(--ink-red); }
+.vote__hint {
+  margin: 16px 0 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--paper-dim);
+}
+
+/* ---------- итоги ---------- */
+
+.results {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 50px 20px 26px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
+.results__text { margin: 18px 0 0; font-style: italic; color: var(--paper-dim); }
+.results__list { margin-top: 18px; }
+.result {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 14px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--line-soft);
+}
+.result__cat {
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+.result__name { font-family: var(--font-mono); color: var(--paper); }
+
+/* ---------- футер ---------- */
+
+.footer {
+  max-width: 1100px;
+  margin: 44px auto 0;
+  padding: 18px 20px 32px;
+  border-top: 3px solid var(--paper);
+  text-align: center;
+}
+.footer__links a {
+  display: inline-block;
+  margin: 0 14px;
+  padding-bottom: 2px;
+  color: var(--paper);
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.footer__links a:hover { color: var(--ink-red); border-color: var(--ink-red); }
+.footer__note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--paper-dim);
+}
+
+/* ---------- адаптив ---------- */
+
+@media (max-width: 680px) {
+  .masthead__ear { display: none; }
+  .masthead__ears { grid-template-columns: auto; justify-content: center; }
+  .lead { font-size: 18px; }
+  .tl { grid-template-columns: repeat(2, 1fr); }
+  .tl__item { border-top: 1px solid var(--line); }
+  .tl__item:nth-child(-n+2) { border-top: 0; }
+  .tl__item:nth-child(odd) { border-left: 0; }
+  .nominee { grid-template-columns: 2.2em 1fr; }
+  .footer__links a { margin: 0 10px 8px; }
+}
+
+/* ---------- меньше движения ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .stamp.is-stamped {
+    animation: none;
+    opacity: .92;
+    transform: rotate(-1.5deg);
+  }
+  .nominee.is-typing .nominee__name::after { animation: none; }
+  .nominee__note { transition: none; }
+}
