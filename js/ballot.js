@@ -38,9 +38,20 @@
     box.removeAttribute('hidden');
     var login = document.getElementById('ballotLogin');
     if (login && STATE.telegramBot) {
-      // имя бота приходит из /api/state — подставляем в скрипт виджета
-      var s = login.querySelector('script');
-      if (s) s.setAttribute('data-telegram-login', STATE.telegramBot);
+      /* Скрипт виджета вставляем целиком СЮДА, когда имя бота уже известно
+       * из /api/state: telegram-widget.js читает data-атрибуты только в
+       * момент запуска, поэтому вставлять его раньше (в index.html) нельзя —
+       * имя бота подставилось бы после исполнения и виджет бы не отрисовался. */
+      var s = document.createElement('script');
+      s.src = 'https://telegram.org/js/telegram-widget.js';
+      s.async = true;
+      s.setAttribute('data-telegram-login', STATE.telegramBot);
+      s.setAttribute('data-size', 'large');
+      s.setAttribute('data-userpics', 'false');
+      s.setAttribute('data-radius', '2');
+      s.setAttribute('data-request-access', 'write');
+      s.setAttribute('data-onauth', 'onTelegramLogin(user)');
+      login.appendChild(s);
       login.removeAttribute('hidden');
     } else if (login) {
       login.appendChild(el('p', 'ballot__nobot',
