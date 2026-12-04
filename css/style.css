@@ -487,3 +487,189 @@ body.is-holding { overflow: hidden; }
   text-transform: uppercase;
   color: var(--ink-red);
 }
+
+/* ---------- бюллетень голосования ---------- */
+
+.ballot {
+  margin: 26px 0 0;
+  border: 1px solid var(--line);
+  padding: 26px 22px 30px;
+  background: rgba(0, 0, 0, .18);
+}
+
+.ballot__hint {
+  margin: 0 0 20px;
+  font-style: italic;
+  color: var(--paper-dim);
+  font-size: 15px;
+}
+
+.ballot__login {
+  margin: 0 0 8px;
+  min-height: 40px;
+}
+.ballot__login-label {
+  margin: 0 0 10px;
+  font-family: var(--font-narrow);
+  font-size: 14px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+.ballot__nobot {
+  margin: 6px 0;
+  font-style: italic;
+  color: var(--paper-dim);
+  font-size: 15px;
+}
+
+.ballot__user {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 15px;
+}
+.ballot__user-name { color: var(--paper); }
+.ballot__user-out {
+  margin-left: auto;
+  color: var(--paper-dim);
+  text-decoration: underline dotted;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.ballot__cat {
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  border-top: 1px dashed var(--line-soft);
+}
+.ballot__cat:first-child { border-top: 0; padding-top: 0; }
+.ballot__cat-title {
+  padding: 0 6px 0 0;
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-red);
+}
+
+.ballot__opt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 9px 8px;
+  border-bottom: 1px dotted var(--line-soft);
+  cursor: pointer;
+}
+.ballot__opt:last-child { border-bottom: 0; }
+.ballot__opt:hover .ballot__opt-name { color: var(--paper); }
+
+.ballot__opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ballot__opt input:checked + .ballot__opt-num::before {
+  content: '×';
+  color: var(--ink-red);
+  font-weight: 700;
+}
+
+.ballot__opt input:focus-visible + .ballot__opt-num::before {
+  content: '×';
+  color: var(--paper);
+}
+
+.ballot__opt-num {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--paper-dim);
+  transform: translateY(2px);
+}
+.ballot__opt-num::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+  color: var(--ink-red);
+}
+
+.ballot__opt-name {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--paper-dim);
+  transition: color .15s;
+}
+.ballot__opt input:checked ~ .ballot__opt-name { color: var(--paper); }
+
+.ballot__opt-note {
+  flex-basis: 100%;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--paper-dim);
+  opacity: .75;
+}
+
+.ballot__summary {
+  margin: 4px 0 18px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--paper-dim);
+}
+
+.ballot__status {
+  margin: 16px 0 0;
+  font-style: italic;
+  font-size: 15px;
+  min-height: 1.5em;
+}
+.ballot__status.is-ok    { color: var(--paper); }
+.ballot__status.is-error { color: var(--ink-red); }
+
+@media (max-width: 640px) {
+  .ballot { padding: 18px 14px 22px; }
+  .ballot__opt-note { opacity: .7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ballot__opt-name { transition: none; }
+}
+
+/* кнопка отправки бюллетеня — тем же штампом, что и номинации */
+.ballot__submit,
+#ballotSubmit {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 14px 34px;
+  border: 3px solid var(--ink-red);
+  color: var(--ink-red);
+  font-family: var(--font-narrow);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  background: none;
+  cursor: pointer;
+  transform: rotate(-.8deg);
+  -webkit-mask-image: var(--ink-mask);
+  mask-image: var(--ink-mask);
+  transition: color .15s, border-color .15s;
+}
+#ballotSubmit:hover:not(:disabled) { color: var(--paper); border-color: var(--paper); }
+#ballotSubmit:disabled { opacity: .55; cursor: wait; }

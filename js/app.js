@@ -25,7 +25,11 @@
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  function apiBase() { return String(CFG.apiBaseUrl || '').replace(/\/+$/, ''); }
+  function apiBase() {
+    /* ?api=http://localhost:3000 — локальные тесты без правки конфига */
+    var m = /[?&]api=([^&]+)/.exec(window.location.search);
+    return decodeURIComponent(m ? m[1] : String(CFG.apiBaseUrl || '')).replace(/\/+$/, '');
+  }
 
   /* ---------- заглушка «скоро» (до старта голосования) ---------- */
 
@@ -82,19 +86,12 @@
   /* ---------- ссылка на голосование ---------- */
 
   function updateVoteSection(activeId, voteUrl) {
-    var link = document.getElementById('voteLink');
-    if (!link) return;
-    if (voteUrl) {
-      link.setAttribute('href', voteUrl);
-      link.textContent = 'Перейти к голосованию';
-      link.classList.remove('is-waiting');
-      link.classList.add('is-live');
-      link.removeAttribute('aria-disabled');
-      return;
-    }
-    if (activeId === 'voting') {
-      link.textContent = 'Голосование идёт — ссылка появится здесь';
-    }
+    var hint = document.getElementById('voteHint');
+    if (!hint) return;
+    if (activeId === 'applications') hint.textContent = 'Голосование стартует 10 декабря — здесь, на этой странице.';
+    else if (activeId === 'moderation') hint.textContent = 'Жюри заканчивает шортлист — голосование откроется 10 декабря.';
+    else if (activeId === 'voting') hint.textContent = 'Голосование идёт прямо здесь — отмечай и отправляй.';
+    else if (activeId === 'results') hint.textContent = 'Голосование закрыто. Итоги — ниже.';
   }
 
   /* ---------- данные ---------- */
@@ -259,22 +256,28 @@
 
     var state = await loadState();
     var activeId = (state && state.stage) || computeActiveStageId();
-    var voteUrl = (state && state.voteUrl) || CFG.voteUrl || '';
 
     renderTimeline(activeId);
-    updateVoteSection(activeId, voteUrl);
+    updateVoteSection(activeId, null);
 
     if (activeId === 'results' && !state) {
       var t = document.getElementById('resultsText');
       if (t) t.textContent = 'Итоги подводятся — зайди чуть позже.';
     }
 
+    var data = null;
     try {
-      renderCategories(await loadCategories());
+      data = await loadCategories();
     } catch (err) {
       var host = document.getElementById('nominations');
       if (host) host.appendChild(el('p', 'js-warn', 'Не удалось загрузить номинации: ' + err.message));
     }
+
+    if (data) renderCategories(data);
+
+    /* данные для бюллетеня (js/ballot.js подхватит после DOMContentLoaded) */
+    window.DEG_STATE = state || {};
+    window.DEG_CATEGORIES = (data && data.categories) || [];
 
     if (activeId === 'results' && state) {
       renderResults(await loadResults());

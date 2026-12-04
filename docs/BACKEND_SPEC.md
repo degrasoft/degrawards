@@ -15,19 +15,26 @@
 
 ## 1. Архитектура
 
+**Сайт [2026.degradach.ru](https://2026.degradach.ru) — единственная публичная
+точка входа для сообщества.** Адрес бэкенда знают только члены жюри (панель
+администрирования); для всех остальных бэкенд «за кадром».
+
 ```
 Браузер ──> GitHub Pages (этот репозиторий)  https://2026.degradach.ru
    │
-   └── GET /api/state, /api/categories, /api/results  (только чтение)
-       POST /api/vote  (принимает не сайт, а страница/бот голосования)
+   ├── GET  /api/state, /api/categories, /api/results   (чтение)
+   ├── POST /api/applications                            (заявки, опционально)
+   └── POST /api/vote  ← бюллетень отправляет САМ сайт
+                          (вход — Telegram Login Widget на этой же странице)
 
-Бэкенд ── любой стек, домен вида https://api.2026.degradach.ru
+Бэкенд ── degrabackend (VinylRUS/degrabackend), деплой Bothost,
+          домен вида https://degrabn.bothost.tech — жюри-only
 ```
 
 Сайт и бэкенд общаются только по HTTP + JSON. CORS обязателен (см. п. 7).
-
-Рекомендуемый стек — любой знакомый команде: Node.js (Fastify/Express), Python
-(FastAPI), Go; БД — PostgreSQL или SQLite (для такого масштаба SQLite хватит с запасом).
+Голосование проходит на странице сайта в секции «Голосование»: жюри включает
+стадию `voting` на бэкенде → сайт показывает бюллетень → избиратель входит
+через Telegram Login Widget → подписанный бюллетень уходит на `POST /api/vote`.
 
 ## 2. Стадии премии
 
@@ -89,13 +96,14 @@
   "stage": "voting",
   "votingOpensAt": "2026-12-10T20:00:00+03:00",
   "votingClosesAt": "2026-12-31T23:59:59+03:00",
-  "voteUrl": "https://t.me/degradach_vote_bot",
+  "telegramBot": "degradach_vote_bot",
   "resultsAvailable": false
 }
 ```
 
 - `stage` — один из `applications | moderation | voting | results`;
-- `voteUrl` — ссылка на голосование (`null`, пока не началось);
+- `telegramBot` — username бота для Telegram Login Widget (при `stage: voting`
+  сайт подставляет его в кнопку входа; `null` — вход недоступен);
 - `resultsAvailable` — `true`, когда `/api/results` готов отдать итоги.
 
 Ответ всегда `200` (можно кешировать 30–60 секунд).
@@ -107,15 +115,22 @@
 
 ### 4.3. POST /api/vote
 
-Принимает бюллетень. **Важно: этот вызов делает не статический сайт, а страница
-или бот голосования** (см. п. 5) — сайт максимум даёт на него ссылку.
+Принимает бюллетень. **Этот вызов делает сам сайт** (страница
+2026.degradach.ru, секция «Голосование»): избиратель входит через
+Telegram Login Widget, поля виджета уходят в теле запроса.
 
 ```
 POST /api/vote
 Content-Type: application/json
-Authorization: Bearer <подписанные данные избирателя, см. п. 5>
+Authorization: Bearer widget
 
 {
+  "telegram": {
+    "id": 100500,
+    "first_name": "Иван",
+    "auth_date": 1765094400,
+    "hash": "<HMAC-SHA256 подписи виджета>"
+  },
   "votes": [
     { "categoryId": "streamer", "nomineeId": "streamer-2" },
     { "categoryId": "meme",     "nomineeId": "meme-3" }
@@ -175,32 +190,34 @@ Authorization: Bearer <подписанные данные избирателя,
 
 ## 5. Авторизация и антифрод
 
-Сообщество живёт в Telegram, поэтому базовый вариант идентификации избирателя —
-**Telegram**. Два рабочих сценария:
-
-**Вариант A (проще, рекомендуется).** Голосование целиком в Telegram-боте:
-бот сам знает `telegram_id`, пишет голоса в БД (или в тот же бэкенд по внутреннему
-токену). Сайт просто получает `voteUrl` из `/api/state` и ведёт на бота.
-Тогда `POST /api/vote` публично не открывается вовсе.
-
-**Вариант B.** Голосование — веб-страница бэкенда, открытая как Telegram WebApp
-или Mini App. Данные пользователя приходят в `initData`, сервер валидирует подпись:
+Сообщество живёт в Telegram, поэтому идентификация избирателя — **Telegram**.
+Основной путь (реализован): **Telegram Login Widget на странице сайта**.
+Бэкенду в `POST /api/vote` приходят поля виджета; сервер проверяет подпись:
 
 ```
-secret_key   = HMAC_SHA256(key="WebAppData", msg=BOT_TOKEN)
+secret_key    = SHA256(BOT_TOKEN)
 expected_hash = HMAC_SHA256(key=secret_key, msg=data_check_string)
 ```
 
-где `data_check_string` — все поля `initData` кроме `hash`, отсортированные по ключу,
-склеенные через `\n`. Совпал хэш — достаём `user.id` (= `telegram_id` избирателя).
+где `data_check_string` — все поля виджета (`id`, `first_name`, `last_name`,
+`username`, `photo_url`, `auth_date`) кроме `hash`, отсортированные по ключу,
+склеенные через `\n`. Совпал хэш и `auth_date` свежий — достаём `id`
+(= `telegram_id` избирателя). Сравнение хэшей — constant-time.
+
+Имя бота для виджета сайт берёт из `/api/state → telegramBot` (бэкенд узнаёт
+его сам через `getMe`). Домен сайта должен быть разрешён боту в BotFather
+(`/setdomain` → `2026.degradach.ru`).
+
+Запасной путь (если жюри захочет вести приём голосов ботом): бот передаёт
+`X-Internal-Token` + `voterId` в теле — тогда `POST /api/vote` вызывается
+не сайтом, а ботом.
 
 Правила независимо от варианта:
 
-- **один голос на категорию на одного `telegram_id`** (UNIQUE-ограничение в БД);
-- по желанию можно ограничить «вес» голоса членством в чатах сообщества
-  (бот проверяет `getChatMember` по основным чатам);
-- rate limit на POST (например, 10 запросов/минуту на IP и на пользователя);
-- все действия (приём голоса, смена стадий, модерация) писать в `audit_log`;
+- **один бюллетень на `telegram_id`** (повторный — `409`);
+- в бюллетене обязательны все категории, где есть номинанты;
+- rate limit на POST (30 голосований/мин на IP, 5 заявок/мин);
+- все действия (приём голоса, смена стадий, модерация) пишутся в `audit_log`;
 - голоса анонимны для публики: наружу отдаём только агрегаты.
 
 ## 6. Правила подсчёта
@@ -277,15 +294,15 @@ CREATE TABLE audit_log (
 
 ## 9. Чеклист подключения бэкенда
 
-- [ ] Развернуть бэкенд на `api.2026.degradach.ru` (или другом домене), настроить HTTPS.
-- [ ] Настроить CORS для `https://2026.degradach.ru`.
-- [ ] Залить в БД финальный шортлист (после модерации), проверить, что
-      `GET /api/categories` отдаёт валидный JSON (формат п. 3).
-- [ ] Реализовать `GET /api/state` с корректной `stage`.
-- [ ] Открыть голосование (вариант A: бот; вариант B: WebApp-страница + `POST /api/vote`).
-- [ ] В `js/config.js` проекта сайта поставить:
-      `dataSource: 'api'`, `apiBaseUrl: 'https://api.2026.degradach.ru'`.
-- [ ] Проверить в браузере: сайт тянет категории с API, календарь слушается `/api/state`,
-      ссылка на голосование появляется.
+- [x] Развернуть бэкенд (Bothost, домен https://degrabn.bothost.tech — для жюри).
+- [x] Настроить CORS для `https://2026.degradach.ru`.
+- [x] `GET /api/state` со `stage` и `telegramBot`; `GET /api/categories` (формат п. 3).
+- [x] `POST /api/vote` с проверкой подписи Login Widget (см. п. 5).
+- [x] В `js/config.js` сайта: `dataSource: 'api'`,
+      `apiBaseUrl: 'https://degrabn.bothost.tech'`.
+- [x] Сайт: бюллетень в секции «Голосование» (js/ballot.js), вход Telegram
+      Login Widget, статусы (принято / уже голосовал / закрыто).
+- [ ] В BotFather разрешить домен сайта боту (`/setdomain` → `2026.degradach.ru`).
+- [ ] Жюри: после модерации переключить стадию в `voting` — бюллетень откроется.
 - [ ] 01.01.2027+: подвести итоги, включить `GET /api/results`,
-      переключить `stage` в `results` — сайт сам отрисует победителей в секции «Итоги».
+      переключить `stage` в `results` — сайт сам отрисует победителей.
