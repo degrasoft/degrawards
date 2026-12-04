@@ -321,6 +321,27 @@ body::before {
 }
 .nominee.is-done .nominee__note { opacity: 1; }
 
+/* примеры работ из заявки (ссылки), газетная сноска */
+.nominee__links {
+  display: block;
+  margin-top: .35em;
+  font-family: var(--font-narrow);
+  font-size: 13.5px;
+  letter-spacing: .06em;
+  color: var(--paper-dim);
+  opacity: 0;
+  transition: opacity .45s ease;
+}
+.nominee.is-done .nominee__links { opacity: 1; }
+.nominee__link {
+  color: var(--paper);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  margin-right: .6em;
+  white-space: nowrap;
+}
+.nominee__link:hover, .nominee__link:focus-visible { color: var(--paper); text-decoration-style: solid; }
+
 /* ---------- блок голосования ---------- */
 
 .vote {
@@ -571,7 +592,7 @@ body.is-holding { overflow: hidden; }
   cursor: pointer;
 }
 .ballot__opt:last-child { border-bottom: 0; }
-.ballot__opt:hover .ballot__opt-name { color: var(--paper); }
+.ballot__opt:hover .ballot__opt-body .ballot__opt-name { color: var(--paper); }
 
 .ballot__opt input {
   position: absolute;
@@ -615,7 +636,7 @@ body.is-holding { overflow: hidden; }
   color: var(--paper-dim);
   transition: color .15s;
 }
-.ballot__opt input:checked ~ .ballot__opt-name { color: var(--paper); }
+.ballot__opt input:checked ~ .ballot__opt-body .ballot__opt-name { color: var(--paper); }
 
 .ballot__opt-note {
   flex-basis: 100%;
@@ -624,6 +645,24 @@ body.is-holding { overflow: hidden; }
   color: var(--paper-dim);
   opacity: .75;
 }
+
+/* примеры работ в бюллетене: сноска под вариантом */
+.ballot__opt-body { display: contents; }
+.ballot__opt-links {
+  flex-basis: 100%;
+  font-family: var(--font-narrow);
+  font-size: 13px;
+  letter-spacing: .05em;
+  color: var(--paper-dim);
+}
+.ballot__opt-link {
+  color: var(--paper);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  margin-right: .6em;
+  white-space: nowrap;
+}
+.ballot__opt-link:hover, .ballot__opt-link:focus-visible { color: var(--paper); text-decoration-style: solid; }
 
 .ballot__summary {
   margin: 4px 0 18px;

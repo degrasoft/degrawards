@@ -26,6 +26,19 @@
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  /* короткая подпись ссылки-примера: hostname + хвост, не длинная простыня */
+  function shortLabel(u) {
+    var s = String(u || '');
+    try {
+      var x = new URL(s);
+      var tail = (x.pathname + x.search).replace(/\/$/, '');
+      var label = (x.hostname || '').replace(/^www\./, '') + (tail.length > 12 ? tail.slice(0, 10) + '…' : tail);
+      return label.length > 28 ? label.slice(0, 26) + '…' : label;
+    } catch (e) {
+      return s.length > 24 ? s.slice(0, 22) + '…' : s;
+    }
+  }
+
   function apiBase() {
     /* ?api=http://localhost:3000 — локальные тесты без правки конфига */
     var m = /[?&]api=([^&]+)/.exec(window.location.search);
@@ -237,6 +250,21 @@
         name.setAttribute('data-name', n.name || '');
         body.appendChild(name);
         if (n.note) body.appendChild(el('span', 'nominee__note', '— ' + n.note));
+        /* примеры работ из заявки: жюри одобрило ссылки — сообщество видит вклад */
+        if (n.links && n.links.length) {
+          var box = el('span', 'nominee__links');
+          box.appendChild(document.createTextNode('примеры: '));
+          n.links.forEach(function (u) {
+            var a = document.createElement('a');
+            a.href = u;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.className = 'nominee__link';
+            a.textContent = shortLabel(u);
+            box.appendChild(a);
+          });
+          body.appendChild(box);
+        }
         li.appendChild(body);
         list.appendChild(li);
       });

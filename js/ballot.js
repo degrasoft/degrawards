@@ -27,6 +27,19 @@
     return decodeURIComponent(m ? m[1] : String(CFG.apiBaseUrl || '')).replace(/\/+$/, '');
   }
 
+  /* короткая подпись ссылки-примера в бюллетене */
+  function shortUrl(u) {
+    var s = String(u || '');
+    try {
+      var x = new URL(s);
+      var tail = (x.pathname + x.search).replace(/\/$/, '');
+      var label = (x.hostname || '').replace(/^www\./, '') + (tail.length > 12 ? tail.slice(0, 10) + '…' : tail);
+      return label.length > 28 ? label.slice(0, 26) + '…' : label;
+    } catch (e) {
+      return s.length > 24 ? s.slice(0, 22) + '…' : s;
+    }
+  }
+
   /* ---------- запуск ---------- */
 
   function init() {
@@ -84,8 +97,27 @@
         });
         label.appendChild(input);
         label.appendChild(el('span', 'ballot__opt-num', ''));
-        label.appendChild(el('span', 'ballot__opt-name', n.name || ''));
-        if (n.note) label.appendChild(el('span', 'ballot__opt-note', n.note || ''));
+        var body = el('span', 'ballot__opt-body');
+        body.appendChild(el('span', 'ballot__opt-name', n.name || ''));
+        if (n.note) body.appendChild(el('span', 'ballot__opt-note', n.note || ''));
+        /* примеры работ из заявки — рядом с вариантом, чтобы голосовать осознанно */
+        if (n.links && n.links.length) {
+          var box = el('span', 'ballot__opt-links');
+          box.appendChild(document.createTextNode('примеры: '));
+          n.links.forEach(function (u) {
+            var a = document.createElement('a');
+            a.href = u;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.className = 'ballot__opt-link';
+            a.textContent = shortUrl(u);
+            /* клик по ссылке не должен отмечать радио-кнопку */
+            a.addEventListener('click', function (ev) { ev.stopPropagation(); });
+            box.appendChild(a);
+          });
+          body.appendChild(box);
+        }
+        label.appendChild(body);
         fieldset.appendChild(label);
       });
       host.appendChild(fieldset);
