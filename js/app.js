@@ -203,17 +203,19 @@
 
   /* ---------- номинации ---------- */
 
-  function renderCategories(data) {
+  function renderCategories(data, state) {
     var host = document.getElementById('nominations');
     if (!host) return;
     var cats = (data && data.categories) || [];
+    var opens = state && state.votingOpensAt ? fmtDay(state.votingOpensAt) : '';
 
-    if (data && data.source === 'demo') {
+    if (data && data.source === 'demo' && cats.length) {
       host.appendChild(el('p', 'demo-note',
-        'Демо-номинанты: финальный шортлист объявим 10 декабря, после модерации жюри.'));
+        'Демо-номинанты: финальный шортлист объявим после модерации жюри' + (opens ? ' — к ' + opens : '') + '.'));
     }
     if (!cats.length) {
-      host.appendChild(el('p', 'js-warn', 'Список номинаций пуст — заполни data/nominees.json.'));
+      host.appendChild(el('p', 'demo-note',
+        'Шортлист ещё формируется — жюри объявит номинантов перед стартом' + (opens ? ' голосования ' + opens : ' голосования') + '.'));
       return;
     }
 
@@ -364,7 +366,7 @@
       if (host) host.appendChild(el('p', 'js-warn', 'Не удалось загрузить номинации: ' + err.message));
     }
 
-    if (data) renderCategories(data);
+    if (data) renderCategories(data, state);
 
     /* данные для бюллетеня (js/ballot.js подхватит после DOMContentLoaded) */
     window.DEG_STATE = state || {};
