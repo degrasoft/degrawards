@@ -7,6 +7,7 @@
   'use strict';
 
   var CFG = window.DEG || {};
+  var BASE_TITLE = document.title;
   var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var TYPE_SPEED  = Number(CFG.typeSpeed)  || 26;   // мс на символ
@@ -33,12 +34,23 @@
 
   /* ---------- заглушка «скоро» (до старта голосования) ---------- */
 
-  function holdingActive() {
-    var until = CFG.holding && CFG.holding.until ? Date.parse(CFG.holding.until) : NaN;
-    if (!until) return false;
-    var bypass = /[?&]preview/.test(window.location.search);
-    return !bypass && Date.now() < until;
+  /* Бэкенд — источник истины: пока идёт приём заявок/модерация, заглушка стоит
+   * до votingOpensAt из /api/state (жюри может сдвинуть расписание в панели —
+   * сайт следует). Пока бэкенд не ответил — быстро показываем по конфигу,
+   * чтобы страница не мигала; config.holding.until — резерв. */
+  function holdingUntilMs(state) {
+    if (state) {
+      if (state.stage === 'voting' || state.stage === 'results') return 0;
+      if (state.votingOpensAt) {
+        var t = Date.parse(state.votingOpensAt);
+        if (!isNaN(t)) return t;
+      }
+    }
+    var c = CFG.holding && CFG.holding.until ? Date.parse(CFG.holding.until) : NaN;
+    return isNaN(c) ? 0 : c;
   }
+
+  function holdingBypassed() { return /[?&]preview/.test(window.location.search); }
 
   function showHolding() {
     var box = document.getElementById('holding');
@@ -54,10 +66,72 @@
     document.title = 'Деградач — скоро что-то будет…';
   }
 
+  function hideHolding() {
+    var box = document.getElementById('holding');
+    if (!box) return;
+    box.setAttribute('hidden', '');
+    document.body.classList.remove('is-holding');
+    document.title = BASE_TITLE;
+  }
+
   /* ---------- календарь ---------- */
 
-  function computeActiveStageId() {
-    var stages = CFG.stages || [];
+  var MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+  function fmtDay(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? '' : d.getDate() + ' ' + MONTHS_GEN[d.getMonth()];
+  }
+
+  /* «20–31 декабря», а при смене месяца — «30 декабря–5 января». */
+  function fmtRange(a, b) {
+    var da = new Date(a), db = new Date(b);
+    if (isNaN(da) || isNaN(db)) return '';
+    if (da.getMonth() === db.getMonth() && da.getFullYear() === db.getFullYear()) {
+      return da.getDate() + '–' + db.getDate() + ' ' + MONTHS_GEN[db.getMonth()];
+    }
+    return fmtDay(a) + '–' + fmtDay(b);
+  }
+
+  function nextDay(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return null;
+    return new Date(d.getTime() + 24 * 3600 * 1000);
+  }
+
+  /* Стадии берём из конфига (резерв), а при живом бэкенде даты и границы
+   * перекрываем из /api/state → dates: жюри меняет расписание — календарь
+   * на сайте обновляется сам. */
+  function stagesFor(state) {
+    var stages = (CFG.stages || []).map(function (s) {
+      return { id: s.id, label: s.label, dates: s.dates, until: s.until };
+    });
+    var d = state && state.dates;
+    if (!d || !d.votingStart || !d.votingEnd) return stages;
+    var modEnd = d.moderationEnd || d.votingStart;
+    stages.forEach(function (s) {
+      if (s.id === 'applications' && d.applicationsEnd) {
+        s.until = d.applicationsEnd;
+        s.dates = 'до ' + fmtDay(d.applicationsEnd);
+      } else if (s.id === 'moderation') {
+        s.until = modEnd;
+        s.dates = d.applicationsEnd
+          ? fmtRange(nextDay(d.applicationsEnd), modEnd)
+          : fmtDay(modEnd);
+      } else if (s.id === 'voting') {
+        s.until = d.votingEnd;
+        s.dates = fmtRange(d.votingStart, d.votingEnd);
+      } else if (s.id === 'results') {
+        s.until = null;
+        s.dates = 'после ' + fmtDay(d.votingEnd);
+      }
+    });
+    return stages;
+  }
+
+  function computeActiveStageId(stages) {
+    stages = stages || (CFG.stages || []);
     var now = Date.now();
     for (var i = 0; i < stages.length; i++) {
       if (!stages[i].until || Date.parse(stages[i].until) >= now) return stages[i].id;
@@ -65,9 +139,9 @@
     return stages.length ? stages[stages.length - 1].id : null;
   }
 
-  function renderTimeline(activeId) {
+  function renderTimeline(activeId, stages) {
     var host = document.getElementById('timeline');
-    var stages = CFG.stages || [];
+    stages = stages || (CFG.stages || []);
     if (!host || !stages.length) return;
     host.innerHTML = '';
     var activeSeen = false;
@@ -83,14 +157,21 @@
     });
   }
 
-  /* ---------- ссылка на голосование ---------- */
+  /* ---------- секция голосования ---------- */
 
-  function updateVoteSection(activeId, voteUrl) {
+  function updateVoteSection(activeId, state) {
     var hint = document.getElementById('voteHint');
     if (!hint) return;
-    if (activeId === 'applications') hint.textContent = 'Голосование стартует 10 декабря — здесь, на этой странице.';
-    else if (activeId === 'moderation') hint.textContent = 'Жюри заканчивает шортлист — голосование откроется 10 декабря.';
-    else if (activeId === 'voting') hint.textContent = 'Голосование идёт прямо здесь — отмечай и отправляй.';
+    var opens = state && state.votingOpensAt ? fmtDay(state.votingOpensAt) : '';
+    if (activeId === 'applications') {
+      hint.textContent = opens
+        ? 'Голосование стартует ' + opens + ' — здесь, на этой странице.'
+        : 'Голосование стартует скоро — здесь, на этой странице.';
+    } else if (activeId === 'moderation') {
+      hint.textContent = opens
+        ? 'Жюри заканчивает шортлист — голосование откроется ' + opens + '.'
+        : 'Жюри заканчивает шортлист — голосование откроется совсем скоро.';
+    } else if (activeId === 'voting') hint.textContent = 'Голосование идёт прямо здесь — отмечай и отправляй.';
     else if (activeId === 'results') hint.textContent = 'Голосование закрыто. Итоги — ниже.';
   }
 
@@ -252,13 +333,23 @@
   /* ---------- запуск ---------- */
 
   async function main() {
-    if (holdingActive()) { showHolding(); return; }
+    /* Мгновенная заглушка по конфигу — до ответа бэкенда, чтобы контент
+     * не мигал; после /api/state решение уточняется (жюри могло сдвинуть
+     * дату открытия или принудительно включить голосование). */
+    var quickHold = !holdingBypassed() && Date.now() < holdingUntilMs(null);
+    if (quickHold) showHolding();
 
     var state = await loadState();
-    var activeId = (state && state.stage) || computeActiveStageId();
 
-    renderTimeline(activeId);
-    updateVoteSection(activeId, null);
+    var mustHold = !holdingBypassed() && Date.now() < holdingUntilMs(state);
+    if (mustHold) return;          // заглушка остаётся (уже показана)
+    if (quickHold) hideHolding();  // бэкенд открыл раньше, чем ждали
+
+    var stages = stagesFor(state);
+    var activeId = (state && state.stage) || computeActiveStageId(stages);
+
+    renderTimeline(activeId, stages);
+    updateVoteSection(activeId, state);
 
     if (activeId === 'results' && !state) {
       var t = document.getElementById('resultsText');
